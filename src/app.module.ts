@@ -6,6 +6,8 @@ import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { ClinicalModule } from './clinical/clinical.module';
 import { OdontogramModule } from './odontogram/odontogram.module';
 import { AppointmentsModule } from './appointments/appointments.module';
+import { BillingModule } from './billing/billing.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { AppointmentsModule } from './appointments/appointments.module';
     ClinicalModule,
     OdontogramModule,
     AppointmentsModule,
+    BillingModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

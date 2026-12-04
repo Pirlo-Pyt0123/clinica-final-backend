@@ -23,7 +23,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid username or password.');
     }
 
-    const token = this.jwt.sign({ sub: userId });
-    return { userId, token };
+    const roleRows = await this.oracle.query<{ name: string }>(
+      `SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = HEXTORAW(:userId)`,
+      { userId },
+    );
+    const role = roleRows[0]?.name ?? null;
+
+    const token = this.jwt.sign({ sub: userId, role });
+    return { userId, role, token };
   }
 }

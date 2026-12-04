@@ -54,6 +54,22 @@ export class PharmacyService {
     return { id };
   }
 
+  async updateProduct(id: string, dto: RegisterProductDto) {
+    await this.oracle.callProcedure(
+      'api_update_product',
+      ['id', 'name', 'lab', 'unitMeasure', 'minimumStock', 'price'],
+      {
+        id,
+        name: dto.name,
+        lab: dto.lab,
+        unitMeasure: dto.unitMeasure,
+        minimumStock: dto.minimumStock,
+        price: dto.price,
+      },
+    );
+    return { ok: true };
+  }
+
   async stockIn(productId: string, dto: StockMoveDto, userId: string) {
     await this.oracle.callProcedure(
       'api_stock_in',

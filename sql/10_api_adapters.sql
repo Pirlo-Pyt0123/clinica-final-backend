@@ -14,6 +14,210 @@ BEGIN
 END;
 /
 
+CREATE OR REPLACE FUNCTION api_register_procedure(
+  p_category_name IN VARCHAR2,
+  p_name          IN VARCHAR2,
+  p_description   IN VARCHAR2,
+  p_price         IN NUMBER,
+  p_billing_type  IN VARCHAR2
+) RETURN VARCHAR2 IS
+BEGIN
+  RETURN RAWTOHEX(pkg_procedures.register_procedure(p_category_name, p_name, p_description, p_price, p_billing_type));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_update_procedure(
+  p_procedure_id_hex IN VARCHAR2,
+  p_category_name    IN VARCHAR2,
+  p_name             IN VARCHAR2,
+  p_description      IN VARCHAR2,
+  p_price            IN NUMBER,
+  p_billing_type     IN VARCHAR2
+) IS
+BEGIN
+  pkg_procedures.update_procedure(HEXTORAW(p_procedure_id_hex), p_category_name, p_name, p_description, p_price, p_billing_type);
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_deactivate_procedure(p_procedure_id_hex IN VARCHAR2) IS
+BEGIN
+  pkg_procedures.deactivate_procedure(HEXTORAW(p_procedure_id_hex));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_reactivate_procedure(p_procedure_id_hex IN VARCHAR2) IS
+BEGIN
+  pkg_procedures.reactivate_procedure(HEXTORAW(p_procedure_id_hex));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_charge_procedure(
+  p_treatment_record_id_hex IN VARCHAR2,
+  p_procedure_id_hex        IN VARCHAR2,
+  p_discount                IN NUMBER,
+  p_observation             IN VARCHAR2
+) RETURN VARCHAR2 IS
+BEGIN
+  RETURN RAWTOHEX(pkg_procedures.charge_procedure(
+    HEXTORAW(p_treatment_record_id_hex), HEXTORAW(p_procedure_id_hex),
+    NULL, p_discount, p_observation
+  ));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_remove_charge(p_charge_id_hex IN VARCHAR2) IS
+BEGIN
+  pkg_procedures.remove_charge(HEXTORAW(p_charge_id_hex));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_total_billed(p_treatment_record_id_hex IN VARCHAR2) RETURN NUMBER IS
+BEGIN
+  RETURN pkg_procedures.total_billed(HEXTORAW(p_treatment_record_id_hex));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_create_payment(
+  p_treatment_record_id_hex IN VARCHAR2,
+  p_payment_method_id_hex   IN VARCHAR2,
+  p_amount                  IN NUMBER,
+  p_payment_type            IN VARCHAR2
+) RETURN VARCHAR2 IS
+BEGIN
+  RETURN RAWTOHEX(pkg_billing.create_payment(
+    HEXTORAW(p_treatment_record_id_hex), HEXTORAW(p_payment_method_id_hex),
+    p_amount, p_payment_type
+  ));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_void_payment(
+  p_payment_id_hex IN VARCHAR2,
+  p_reason         IN VARCHAR2
+) IS
+BEGIN
+  pkg_billing.void_payment(HEXTORAW(p_payment_id_hex), p_reason);
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_total_paid(
+  p_treatment_record_id_hex IN VARCHAR2
+) RETURN NUMBER IS
+BEGIN
+  RETURN pkg_billing.total_paid(HEXTORAW(p_treatment_record_id_hex));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_update_user(
+  p_user_id_hex      IN VARCHAR2,
+  p_names            IN VARCHAR2,
+  p_maternal_surname IN VARCHAR2,
+  p_paternal_surname IN VARCHAR2,
+  p_email            IN VARCHAR2,
+  p_phone            IN VARCHAR2,
+  p_role_name        IN VARCHAR2
+) IS
+BEGIN
+  pkg_security.update_user(
+    HEXTORAW(p_user_id_hex), p_names, p_maternal_surname, p_paternal_surname,
+    p_email, p_phone, p_role_name
+  );
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_deactivate_user(
+  p_user_id_hex IN VARCHAR2
+) IS
+BEGIN
+  pkg_security.deactivate_user(HEXTORAW(p_user_id_hex));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_reactivate_user(
+  p_user_id_hex IN VARCHAR2
+) IS
+BEGIN
+  pkg_security.reactivate_user(HEXTORAW(p_user_id_hex));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_create_staff_user(
+  p_ci               IN VARCHAR2,
+  p_names            IN VARCHAR2,
+  p_maternal_surname IN VARCHAR2,
+  p_paternal_surname IN VARCHAR2,
+  p_username         IN VARCHAR2,
+  p_email            IN VARCHAR2,
+  p_password         IN VARCHAR2,
+  p_role_name        IN VARCHAR2
+) RETURN VARCHAR2 IS
+BEGIN
+  RETURN RAWTOHEX(pkg_security.create_user(
+    p_ci, p_names, p_maternal_surname, p_paternal_surname,
+    p_username, p_email, p_password, p_role_name
+  ));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_update_patient(
+  p_patient_id_hex   IN VARCHAR2,
+  p_names            IN VARCHAR2,
+  p_maternal_surname IN VARCHAR2,
+  p_paternal_surname IN VARCHAR2,
+  p_phone            IN VARCHAR2,
+  p_birth_date       IN VARCHAR2,
+  p_sex              IN VARCHAR2,
+  p_address          IN VARCHAR2
+) IS
+BEGIN
+  pkg_patients.update_patient(
+    HEXTORAW(p_patient_id_hex), p_names, p_maternal_surname, p_paternal_surname,
+    p_phone, TO_DATE(p_birth_date, 'YYYY-MM-DD'), p_sex, p_address
+  );
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_deactivate_patient(
+  p_patient_id_hex IN VARCHAR2
+) IS
+  v_user_id RAW(16);
+BEGIN
+  SELECT user_id INTO v_user_id FROM patients WHERE id = HEXTORAW(p_patient_id_hex);
+  pkg_security.deactivate_user(v_user_id);
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_reactivate_patient(
+  p_patient_id_hex IN VARCHAR2
+) IS
+  v_user_id RAW(16);
+BEGIN
+  SELECT user_id INTO v_user_id FROM patients WHERE id = HEXTORAW(p_patient_id_hex);
+  pkg_security.reactivate_user(v_user_id);
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_register_patient(
+  p_ci               IN VARCHAR2,
+  p_names            IN VARCHAR2,
+  p_maternal_surname IN VARCHAR2,
+  p_paternal_surname IN VARCHAR2,
+  p_username         IN VARCHAR2,
+  p_password         IN VARCHAR2,
+  p_birth_date       IN VARCHAR2,
+  p_sex              IN VARCHAR2,
+  p_address          IN VARCHAR2,
+  p_phone            IN VARCHAR2 DEFAULT NULL
+) RETURN VARCHAR2 IS
+BEGIN
+  RETURN RAWTOHEX(pkg_patients.register_patient(
+    p_ci, p_names, p_maternal_surname, p_paternal_surname,
+    p_username, p_password,
+    TO_DATE(p_birth_date, 'YYYY-MM-DD'), p_sex, p_address, p_phone
+  ));
+END;
+/
+
 CREATE OR REPLACE FUNCTION api_register_product(
   p_name          IN VARCHAR2,
   p_lab           IN VARCHAR2,
@@ -23,6 +227,19 @@ CREATE OR REPLACE FUNCTION api_register_product(
 ) RETURN VARCHAR2 IS
 BEGIN
   RETURN RAWTOHEX(pkg_pharmacy.register_product(p_name, p_lab, p_unit_measure, p_minimum_stock, p_price));
+END;
+/
+
+CREATE OR REPLACE PROCEDURE api_update_product(
+  p_id_hex        IN VARCHAR2,
+  p_name          IN VARCHAR2,
+  p_lab           IN VARCHAR2,
+  p_unit_measure  IN VARCHAR2,
+  p_minimum_stock IN NUMBER,
+  p_price         IN NUMBER
+) IS
+BEGIN
+  pkg_pharmacy.update_product(HEXTORAW(p_id_hex), p_name, p_lab, p_unit_measure, p_minimum_stock, p_price);
 END;
 /
 
