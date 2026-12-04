@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { OracleModule } from './oracle/oracle.module';
+import { TokenModule } from './common/token.module';
+import { AuthModule } from './auth/auth.module';
+import { PharmacyModule } from './pharmacy/pharmacy.module';
+import { ClinicalModule } from './clinical/clinical.module';
+import { OdontogramModule } from './odontogram/odontogram.module';
+import { AppointmentsModule } from './appointments/appointments.module';
+
+@Module({
+  imports: [
+    OracleModule,
+    TokenModule,
+    AuthModule,
+    PharmacyModule,
+    ClinicalModule,
+    OdontogramModule,
+    AppointmentsModule,
+  ],
+})
+export class AppModule {}
