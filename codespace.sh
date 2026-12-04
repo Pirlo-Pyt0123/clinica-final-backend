@@ -58,6 +58,22 @@ if [ "$(teeth)" != 52 ]; then
   [ "$(teeth)" = 52 ] || die "La carga no terminó bien. Detalle en .sql-load.log"
 fi
 
+# En cada arranque aplica los SQL nuevos o modificados sin borrar datos. Se omiten
+# 00 (usuario), 01 (tablas) y 09 (datos de prueba), que solo sirven con la base vacía.
+# Todo script nuevo en sql/ debe poder ejecutarse más de una vez.
+step "Actualizando paquetes y datos base"
+docker exec "$DB" bash -c 'rm -rf /tmp/sql && mkdir -p /tmp/sql'
+for f in "$ROOT"/sql/*.sql; do docker cp -q "$f" "$DB:/tmp/sql/"; done
+{
+  echo 'whenever sqlerror exit failure'
+  for f in "$ROOT"/sql/*.sql; do
+    case "$f" in */00_*|*/01_*|*/09_*) ;; *) echo "@/tmp/sql/$(basename "$f")" ;; esac
+  done
+  echo 'exec dbms_utility.compile_schema(user, false)'
+} | app_sql > "$ROOT/.sql-load.log" || die "Falló la actualización. Detalle en .sql-load.log"
+INVALID="$(printf "set heading off feedback off pages 0\nselect object_type||' '||object_name from user_objects where status <> 'VALID';\n" | app_sql)"
+[ -z "$(printf '%s' "$INVALID" | tr -d '[:space:]')" ] || die "Objetos de Oracle con errores: $INVALID"
+
 step "Compilando la API"
 cd "$ROOT"
 pnpm install --frozen-lockfile
