@@ -8,6 +8,7 @@ import { OdontogramModule } from './odontogram/odontogram.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { BillingModule } from './billing/billing.module';
 import { UsersModule } from './users/users.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module';
     AppointmentsModule,
     BillingModule,
     UsersModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

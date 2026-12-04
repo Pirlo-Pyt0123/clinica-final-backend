@@ -60,6 +60,31 @@ export class OracleService {
     }
   }
 
+  // Calls a function that returns a SYS_REFCURSOR, reading all rows and
+  // closing the cursor before returning plain lowercased objects.
+  async callFunctionCursor<T = any>(fnName: string, params: string[], binds: Record<string, any>): Promise<T[]> {
+    const conn = await this.pool.getConnection();
+    try {
+      const sql = `BEGIN :cursor := ${fnName}(${params.map((p) => `:${p}`).join(', ')}); END;`;
+      const result = await conn.execute(sql, {
+        ...binds,
+        cursor: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR },
+      });
+      const rs = (result.outBinds as any).cursor;
+      const rows: T[] = [];
+      let row;
+      while ((row = await rs.getRow())) {
+        const lower: Record<string, any> = {};
+        for (const key of Object.keys(row)) lower[key.toLowerCase()] = row[key];
+        rows.push(lower as T);
+      }
+      await rs.close();
+      return rows;
+    } finally {
+      await conn.close();
+    }
+  }
+
   // Low-level escape hatch for calls that need custom bind definitions
   // (e.g. CLOB parameters with an explicit maxSize).
   async execute(sql: string, binds: Record<string, any> = {}) {

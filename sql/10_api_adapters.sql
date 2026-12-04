@@ -385,3 +385,44 @@ BEGIN
   pkg_appointments.cancel_appointment(HEXTORAW(p_appointment_id_hex), p_reason);
 END;
 /
+
+CREATE OR REPLACE FUNCTION api_income_by_day(
+  p_start_date IN VARCHAR2,
+  p_end_date   IN VARCHAR2
+) RETURN SYS_REFCURSOR IS
+BEGIN
+  RETURN pkg_reports.income_by_day(TO_DATE(p_start_date, 'YYYY-MM-DD'), TO_DATE(p_end_date, 'YYYY-MM-DD'));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_pharmacy_expenses(
+  p_start_date IN VARCHAR2,
+  p_end_date   IN VARCHAR2
+) RETURN SYS_REFCURSOR IS
+BEGIN
+  RETURN pkg_reports.pharmacy_expenses(TO_DATE(p_start_date, 'YYYY-MM-DD'), TO_DATE(p_end_date, 'YYYY-MM-DD'));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_period_balance(
+  p_start_date IN VARCHAR2,
+  p_end_date   IN VARCHAR2
+) RETURN SYS_REFCURSOR IS
+BEGIN
+  RETURN pkg_reports.period_balance(TO_DATE(p_start_date, 'YYYY-MM-DD'), TO_DATE(p_end_date, 'YYYY-MM-DD'));
+END;
+/
+
+CREATE OR REPLACE FUNCTION api_total_billed_by_doctor(
+  p_doctor_id_hex IN VARCHAR2,
+  p_start_date    IN VARCHAR2,
+  p_end_date      IN VARCHAR2
+) RETURN NUMBER IS
+BEGIN
+  RETURN pkg_reports.total_billed_by_doctor(
+    HEXTORAW(p_doctor_id_hex),
+    TO_DATE(p_start_date, 'YYYY-MM-DD'),
+    TO_DATE(p_end_date, 'YYYY-MM-DD')
+  );
+END;
+/
