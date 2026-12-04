@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB_REPO="${WEB_REPO:-https://github.com/Pirlo-Pyt0123/clinica-final-web.git}"
-WEB_BRANCH="${WEB_BRANCH:-feat-desing}"
+WEB_BRANCH="${WEB_BRANCH:-main}"
 WEB_DIR="${WEB_DIR:-$HOME/clinica-final-web}"
 DB="${DB:-oracle-xe21c}"
 DB_PORT="${DB_PORT:-1521}"
@@ -66,6 +66,10 @@ pnpm run build
 step "Compilando la web"
 [ -d "$WEB_DIR" ] || git clone --branch "$WEB_BRANCH" "$WEB_REPO" "$WEB_DIR"
 cd "$WEB_DIR"
+# En cada arranque pasa a la rama elegida y trae lo último de GitHub.
+git fetch origin "$WEB_BRANCH"
+git checkout "$WEB_BRANCH"
+git merge --ff-only FETCH_HEAD
 pnpm install --frozen-lockfile
 # La web llama a /api en su propio dominio y Next lo reenvía a la API.
 NEXT_PUBLIC_API_URL=/api API_PROXY_URL="http://127.0.0.1:$API_PORT" pnpm run build
