@@ -14,6 +14,15 @@ CREATE OR REPLACE PACKAGE pkg_pharmacy AS
     p_price         IN pharmacy_products.price%TYPE
   ) RETURN RAW;
 
+  PROCEDURE update_product(
+    p_id            IN RAW,
+    p_name          IN pharmacy_products.name%TYPE,
+    p_lab           IN pharmacy_products.lab%TYPE,
+    p_unit_measure  IN pharmacy_products.unit_measure%TYPE,
+    p_minimum_stock IN pharmacy_products.minimum_stock%TYPE,
+    p_price         IN pharmacy_products.price%TYPE
+  );
+
   PROCEDURE register_stock_in(
     p_product_id IN RAW,
     p_quantity   IN NUMBER,
@@ -50,6 +59,33 @@ CREATE OR REPLACE PACKAGE BODY pkg_pharmacy AS
     COMMIT;
     RETURN v_id;
   END register_product;
+
+  PROCEDURE update_product(
+    p_id            IN RAW,
+    p_name          IN pharmacy_products.name%TYPE,
+    p_lab           IN pharmacy_products.lab%TYPE,
+    p_unit_measure  IN pharmacy_products.unit_measure%TYPE,
+    p_minimum_stock IN pharmacy_products.minimum_stock%TYPE,
+    p_price         IN pharmacy_products.price%TYPE
+  ) IS
+  BEGIN
+    UPDATE pharmacy_products
+       SET name = p_name,
+           lab = p_lab,
+           unit_measure = p_unit_measure,
+           minimum_stock = p_minimum_stock,
+           price = p_price
+     WHERE id = p_id;
+
+    IF SQL%ROWCOUNT = 0 THEN
+      RAISE_APPLICATION_ERROR(-20402, 'The given product does not exist.');
+    END IF;
+    COMMIT;
+  EXCEPTION
+    WHEN OTHERS THEN
+      ROLLBACK;
+      RAISE;
+  END update_product;
 
   -- Stock in/out is modeled as a single transaction: the movement is
   -- inserted (audit trail) and the product's stock is updated; if either

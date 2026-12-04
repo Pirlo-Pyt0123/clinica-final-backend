@@ -1,11 +1,13 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 import { AppointmentsService } from './appointments.service';
 import { ScheduleAppointmentDto } from './dto/schedule-appointment.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { CancelAppointmentDto } from './dto/cancel-appointment.dto';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('appointments')
 export class AppointmentsController {
   constructor(private readonly appointmentsService: AppointmentsService) {}
@@ -20,6 +22,7 @@ export class AppointmentsController {
     return this.appointmentsService.listDoctors();
   }
 
+  @Roles('admin', 'front_desk')
   @Post()
   schedule(@Body() dto: ScheduleAppointmentDto) {
     return this.appointmentsService.schedule(dto);
